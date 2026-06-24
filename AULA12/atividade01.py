@@ -12,20 +12,6 @@ try:
     # iso-8859-1  | utf-8  | latin1 | cp1252
     df_ocorrencias = pd.read_csv(ENDERECO_DADOS, sep=';', encoding='iso-8859-1')
     
-    # Filtrando por ANO
-    # df_ocorrencias  = df_ocorrencias[
-    #     (df_ocorrencias["ano"] == 2022) |
-    #     (df_ocorrencias["ano"] == 2023)
-    # ]
-    
-    # Filtrando por ANO(método IsIn([]))
-    # df_ocorrencias = df_ocorrencias[df_ocorrencias["ano"].isin([2020,2021,2023,2024,2025])]
-    
-    # Filtrando por região = Baixada Fluminense
-    # df_roubo_veiculo = df_ocorrencias[df_ocorrencias["regiao"] == "Baixada Fluminense"]
-    
-    
-
     # delimitando as variáveis
     df_recuperacao_veiculos = df_ocorrencias[['cisp', 'recuperacao_veiculos']]
 
@@ -56,6 +42,14 @@ try:
     print(f'Mediana: {mediana_recuperacao_veiculos}')
     print(f'Distância ente média e mediana: {distancia}%')
 
+    # --------------------------------------------------------------------------
+    # FUNDAMENTAÇÃO 1: Heterogeneidade e Discrepância dos Dados
+    # A distância de 137.29% entre a média (3820.35) e a mediana (1610.0) revela 
+    # uma forte assimetria no dataset. A mediana indica que 50% das delegacias 
+    # recuperaram até 1.610 veículos. O fato de a média ser mais que o dobro 
+    # da mediana prova que o cálculo médio está sendo severamente inflacionado 
+    # por um grupo restrito de delegacias com registros extraordinariamente altos.
+    # --------------------------------------------------------------------------
 
     # Obtendo os quartis
     q1 = np.quantile(array_recuperacao_veiculos, 0.25)
@@ -67,6 +61,14 @@ try:
     print(f'Q1: {q1}')
     print(f'Q2: {q2}')
     print(f'Q3: {q3}')
+    
+    # --------------------------------------------------------------------------
+    # FUNDAMENTAÇÃO 2: Análise dos Quartis
+    # - Q1 (284.25): 25% das delegacias (com menor atividade) recuperaram no máximo 284 veículos.
+    # - Q3 (5424.75): 75% das delegacias recuperaram até 5.424 veículos. 
+    # Isso implica que os 25% restantes do topo concentram volumes gigantescos, 
+    # alcançando o teto de 31.846 recuperações.
+    # --------------------------------------------------------------------------
 
 
     # menores
@@ -92,10 +94,6 @@ except Exception as e:
     
 # Medidas de Dispersão - Amplitude Total
 try:
-    # Amplitude Total = maior_valor - menor_valor
-    # Quanto mais próximo de zero, maior a homogeneidade dos dados
-    # Se for igual a 0, todos os dados são iguais
-    # Quanto mais próximo do maior valor, maior a dispersão
     maximo = np.max(array_recuperacao_veiculos)
     minimo = np.min(array_recuperacao_veiculos)
     amplitude = maximo - minimo
@@ -105,6 +103,13 @@ try:
     print(f'Máximo: {maximo}')
     print(f'Mínimo: {minimo}')
     print(f'Amplitude Total: {amplitude}')
+    
+    # --------------------------------------------------------------------------
+    # FUNDAMENTAÇÃO 3: Amplitude Total
+    # A amplitude de 31.828 unidades é massiva (praticamente o valor máximo). 
+    # Ela reitera a gigantesca disparidade do cenário de segurança e atuação 
+    # entre a CISP com menor registro (18 veículos) e a de maior registro (31.846).
+    # --------------------------------------------------------------------------
 
 except Exception as e:
     print(f'Erro ao calcular medida de dispersão {e}')
@@ -112,17 +117,7 @@ except Exception as e:
     
 # Outliers
 try:
-#   IQR (Intervalo Interquartil)
-#   É a amplitude dos 50% dos dados mais centrais
-#   IQR = q3 - q1
-#   Ele ignora os valores mais extremos, max e min estão fora.
-#   Não sofre influência dos extremos
-#   Quanto mais próximo de zero, maior a homogeneidade dos dados
-#   Se for igual a 0, todos os dados são iguais
-#   Quanto mais próximo do Q3, maior a dispersão
-    iqr = q3 - q1  # 969.5
-
-    # print(f'\nIQR: {iqr}')
+    iqr = q3 - q1
 
     # limite inferior
     limite_inferior = q1 - (1.5 * iqr)
@@ -148,6 +143,15 @@ try:
     print(f'Máximo: {maximo}')
 
 
+    # --------------------------------------------------------------------------
+    # FUNDAMENTAÇÃO 4: Identificação de Outliers
+    # O corte superior estatístico foi definido em 13.135,5 veículos. O algoritmo 
+    # detectou exatamente 9 delegacias (CISPs 59, 39, 21, 64, 34, 72, 54, 38 e 27) 
+    # operando além desse limite. Elas representam anomalias estatísticas positivas, 
+    # causadas muito provavelmente por fatores geográficos (ex: Baixada Fluminense/Zonas Críticas) 
+    # ou grande densidade populacional e de frotas circulantes.
+    # --------------------------------------------------------------------------
+    
     print('\nOutliers Superiores:')
     print(40*'=')
     if len(df_recuperacao_veiculos_outliers_superiores) == 0:
@@ -168,56 +172,7 @@ except Exception as e:
     
 # Calculando a Assimetria
 try:
-    # Assimetria
-    # Medida q indica como os dados estão distriuidos em torno do valor central
-    # Estão distribuidos em torno do Centro?
-    # Existe uma qtd maior de registros altos ou baixos?
-    # Para que lado está o peso.
-    # É a medida usada para descrever o grau de simetria ou assimetria
-
-    # INTERPRETAÇÃO (Pontos de Observação):
-    # Assimetria > 1: Positiva Alta
-    # Valores Altos puxando a média para cima.
-    # A média tende a ser maior que a mediana
-
-    # Assimetria entre 0.5 e 1: Positiva Moderada
-    # Há cauda à direita, mas é menos acentuada
-
-    # Assimetria entre -0.5 e 0.5: Distribuição aproximadamente Simétrica
-    # Tendência de dados equilibrados
-    # A média, a mediana, e a moda tenha valores próximos
-
-    # Assimetria entre -1 e -0.5: Negativa Moderada
-    # Há cauda à esquerda, mas é menos acentuada
-
-    # Assimetria < -1: Negativa Alta
-    # Valores Baixo puxando a média para Baixo.
-    # A média tende a ser menor que a mediana
     assimetria = df_recuperacao_veiculos['recuperacao_veiculos'].skew()
-
-
-    # Curtose de Fisher (Padrão do Pandas)
-    # Descreve o formato da distribuição
-    # Nos ajuda a entender como os dados estão concentrados, 
-    # se próximo a média, ou mais espalhados.
-    # Pode indicar outliers.
-
-    # Interpretação:
-    # Curtose = 0 (Mesocúrtica)
-    # Concentração moderada no centro
-    # Extremos com menos relevância
-
-
-    # Curtose > 0 (leptocúrtica) 
-    # Pico mais alto
-    # Mais valores próximo a média
-    # Comum ter outliers bem pesados
-
-
-    # Curtose < 0 (platicúrtica)
-    # Pico mais achatado
-    # Dados mais espalhado
-    # Poucos extremos, mas pode haver outliers
 
     curtose = df_recuperacao_veiculos['recuperacao_veiculos'].kurtosis()
 
@@ -226,6 +181,16 @@ try:
     print(f'Assimetria: {assimetria}')
     print(f'Curtose: {curtose}')
 
+# --------------------------------------------------------------------------
+    # FUNDAMENTAÇÃO 5: Geometria da Distribuição
+    # - Assimetria (2.62 > 1): Classificada como Positiva Alta. Confirma visualmente 
+    #   uma cauda alongada à direita do gráfico. A maioria das delegacias registra 
+    #   poucas recuperações, enquanto poucas empurram a cauda para o infinito positivo.
+    # - Curtose (8.09 > 0): Classificada como Leptocúrtica. Indica um pico muito 
+    #   pronunciado (alta concentração de dados na faixa inicial de valores baixos) 
+    #   associado a caudas pesadas repletas de outliers severos.
+    # --------------------------------------------------------------------------
+
 except Exception as e:
     print(f'Erro ao calcular medida de distribuição: {e}')
     
@@ -233,29 +198,13 @@ except Exception as e:
 # Medidas de Dispersão "Variabilidade"
 try:
     print("Calculado a Variabilidade dos Dados")
-    # Variância
-    # É uma medida para observar a dispersão dos dados
-    # Observa-se em relação a média
-    # É a média dos quadrados, das diferenças entre cada valor e a média
-    # OBS: O resultado da Variância está elevado ao quadrado
-    
-    # Interpretação:
-    # Quanto maior a variância, maior é o afastamento dos valores em relação a média
-    # Nesse caso, a variância elevada indica alta dispersão
     
     variancia = np.var(array_recuperacao_veiculos)
     
     distancia_var_media = variancia / (media_recuperacao_veiculos ** 2) * 100
     
-    # Desvio Padrão
-    # É a raiz quadrada da variância
-    # É a normalização da Variância. Por isso é mais facil a interpretação
-    # Apresentar o quanto os dados estão afatstados da média, tanto para mais, quanto para menos 
     desvio_padrao = np.std(array_recuperacao_veiculos)
     
-    
-    # Coeficiente de Variação
-    # É a magnitude do Desvio Padrão em relação a média
     coef_variacao = desvio_padrao / media_recuperacao_veiculos
     
     
@@ -266,7 +215,13 @@ try:
     print(f"Desvio Padrão: {desvio_padrao}")    
     print(f"Coeficiente de Variação: {coef_variacao}")    
     
-    
+    # --------------------------------------------------------------------------
+    # FUNDAMENTAÇÃO 6: Variabilidade Real
+    # O Coeficiente de Variação (CV) de 1.49 (ou 148.92%) destrói qualquer premissa 
+    # de homogeneidade. Estatisticamente, um CV > 0.30 (30%) já indica dados 
+    # heterogêneos. Estar em quase 150% comprova um desvio padrão (5689.41) maior 
+    # que a própria média (3820.35), indicando um cenário de extrema desigualdade operacional.
+    # --------------------------------------------------------------------------
 
 
 except Exception as e:
@@ -275,103 +230,88 @@ except Exception as e:
     
 # Visualizando os dados
 try:
-    # mostrando cidade com maiores roubos
-    # plt.figure(figsize=(16, 8))
-    plt.subplots(2, 2, figsize=(16, 8))
+    # Cria uma matriz de 3 linhas e 2 colunas (6 espaços no total)
+    plt.subplots(3, 2, figsize=(16, 12))
 
-
-    # 1 Maiores
-    plt.subplot(2, 2, 1)
-    
-    df_recuperacao_veiculos_maiores = (
+    # POSIÇÃO 1: Delegacias com Maiores Casos
+    plt.subplot(3, 2, 1)
+    df_recuperacao_veiculos_maiores_grafico = (
         df_recuperacao_veiculos_maiores
         .sort_values(by='recuperacao_veiculos', ascending=False)
         .head(10)
         .sort_values(by='recuperacao_veiculos')
     )
     plt.barh(
-        df_recuperacao_veiculos_maiores['cisp'].astype(str), # A função "astype(str) faz o gráfico mostrar o número dentro da barra"
-        df_recuperacao_veiculos_maiores['recuperacao_veiculos'])
-    
-    # Rótulos de Dados
-    # deslocamento = max(df_recuperacao_veiculos_maiores["recuperacao_veiculos"]) * 0.01
-    
-    for i, valor in enumerate(df_recuperacao_veiculos_maiores["recuperacao_veiculos"]):
-        plt.text(
-            valor + 300, # posição x
-            i, # posição y
-            f"{valor:,}",
-            ha="center",
-            fontsize = 8
-        )
-
-    plt.title('Cidades com maiores casos de recuperação')
+        df_recuperacao_veiculos_maiores_grafico['cisp'].astype(str), 
+        df_recuperacao_veiculos_maiores_grafico['recuperacao_veiculos'], 
+        color='royalblue'
+    )
+    for i, valor in enumerate(df_recuperacao_veiculos_maiores_grafico["recuperacao_veiculos"]):
+        plt.text(valor + 300, i, f"{valor:,}", ha="left", va="center", fontsize=8)
+    plt.title('Delegacias com maiores casos de recuperação')
     plt.xlabel("Recuperações")
 
-
-    # POSIÇÃO 2 Menores
-    plt.subplot(2, 2, 2) 
-
-    df_recuperacao_veiculos_menores = ( 
+    # POSIÇÃO 2: Delegacias com Menores Casos
+    plt.subplot(3, 2, 2) 
+    df_recuperacao_veiculos_menores_grafico = ( 
         df_recuperacao_veiculos_menores
         .sort_values(by='recuperacao_veiculos', ascending=False)
         .head(10)
         .sort_values(by='recuperacao_veiculos')
     )
-    
     plt.barh(
-        df_recuperacao_veiculos_menores["cisp"].astype(str),
-        df_recuperacao_veiculos_menores["recuperacao_veiculos"])
-
-    for i, valor in enumerate(df_recuperacao_veiculos_menores["recuperacao_veiculos"]):
-        plt.text(
-            valor + 5, # posição x
-            i, # posição y
-            f"{valor:,}",
-            ha="center",
-            fontsize = 8
-        )
-
-    plt.title('Cidades com menores casos de recuperação')
+        df_recuperacao_veiculos_menores_grafico["cisp"].astype(str), 
+        df_recuperacao_veiculos_menores_grafico["recuperacao_veiculos"], 
+        color='indianred'
+    )
+    for i, valor in enumerate(df_recuperacao_veiculos_menores_grafico["recuperacao_veiculos"]):
+        plt.text(valor + 5, i, f"{valor:,}", ha="left", va="center", fontsize=8)
+    plt.title('Delegacias com menores casos de recuperação')
     plt.xlabel("Recuperações")
 
-
-    # POSIÇÃO 3 - BOXPLOT
-    plt.subplot(2, 2, 3)
-    
-    # showfliers=False - retira outliers
-    plt.boxplot(array_recuperacao_veiculos, 
-                vert=False, 
-                showmeans=True)
-    
-    plt.title('Distribuição das Recuperações')
+    # POSIÇÃO 3: Boxplot
+    plt.subplot(3, 2, 3)
+    plt.boxplot(array_recuperacao_veiculos, vert=False, showmeans=True)
+    plt.title('Distribuição das Recuperações (Boxplot)')
     plt.xlabel("Quantidade Recuperada")
 
-    # POSIÇÃO 4 - MEDIDAS ESTATÍSTICAS
-    plt.subplot(2, 2, 4) 
-    plt.text(0.1, 0.9, f'Média: {media_recuperacao_veiculos}', fontsize=10)
-    plt.text(0.1, 0.8, f'Mediana: {mediana_recuperacao_veiculos}', fontsize=10)
-    plt.text(0.1, 0.7, f'Distância: {distancia}', fontsize=10)
-    plt.text(0.1, 0.6, f'Menor Valor: {minimo}', fontsize=10)
-    plt.text(0.1, 0.5, f'Limite Inferior: {limite_inferior}', fontsize=10)
-    plt.text(0.1, 0.4, f'Q1: {q1}', fontsize=10)
-    plt.text(0.1, 0.3, f'Q3: {q3}', fontsize=10)
-    plt.text(0.1, 0.2, f'Limite Superior: {limite_superior}', fontsize=10)
-    plt.text(0.1, 0.1, f'Maior Valor: {maximo}', fontsize=10)
-    plt.text(0.1, 0.0, f'Amplitude Total: {amplitude}', fontsize=10)
+    # POSIÇÃO 4: Histograma
+    plt.subplot(3, 2, 4)
+    plt.hist(array_recuperacao_veiculos, bins=20, edgecolor='black', alpha=0.7)
+    plt.axvline(media_recuperacao_veiculos, color='red', linestyle='--', linewidth=1.5, label=f'Média ({media_recuperacao_veiculos:.0f})')
+    plt.axvline(mediana_recuperacao_veiculos, color='green', linestyle='-', linewidth=1.5, label=f'Mediana ({mediana_recuperacao_veiculos:.0f})')
+    plt.title('Frequência de Recuperações (Histograma)')
+    plt.xlabel("Quantidade Recuperada")
+    plt.ylabel("Frequência (Número de CISPs)")
+    plt.legend()
 
-    plt.text(0.5,0.9, f"Assimetria: {assimetria}", fontsize=10)
-    plt.text(0.5,0.8, f"Curtose: {assimetria}", fontsize=10)
-    plt.text(0.5,0.7, f"Variância: {assimetria}", fontsize=10)
-    plt.text(0.5,0.6, f"Distância Variância: {distancia_var_media}%", fontsize=10)
-    plt.text(0.5,0.5, f"Desvio Padrão: {desvio_padrao}", fontsize=10)
-    plt.text(0.5,0.4, f"Coeficiente de Variação: {coef_variacao}", fontsize=10)
-
-
-    plt.title('Resumo Estatístico')
-
-    plt.axis('off')
+    # POSIÇÃO 5: Resumo Estatístico - Medidas de Posição
+    plt.subplot(3, 2, 5) 
+    plt.text(0.1, 0.85, f'Média: {media_recuperacao_veiculos:.2f}', fontsize=11)
+    plt.text(0.1, 0.70, f'Mediana: {mediana_recuperacao_veiculos:.2f}', fontsize=11)
+    plt.text(0.1, 0.55, f'Distância Média/Mediana: {distancia:.2f}%', fontsize=11)
+    plt.text(0.1, 0.40, f'Menor Valor: {minimo}', fontsize=11)
+    plt.text(0.1, 0.25, f'Maior Valor: {maximo}', fontsize=11)
+    plt.text(0.1, 0.10, f'Amplitude Total: {amplitude}', fontsize=11)
     
+    plt.text(0.55, 0.85, f'Q1: {q1:.2f}', fontsize=11)
+    plt.text(0.55, 0.70, f'Q3: {q3:.2f}', fontsize=11)
+    plt.text(0.55, 0.55, f'Limite Inferior: {limite_inferior:.2f}', fontsize=11)
+    plt.text(0.55, 0.40, f'Limite Superior: {limite_superior:.2f}', fontsize=11)
+    plt.title('Resumo Estatístico - Tendência Central e Quartis', fontsize=12, fontweight='bold')
+    plt.axis('off')
+
+    # POSIÇÃO 6: Resumo Estatístico - Distribuição e Variabilidade
+    plt.subplot(3, 2, 6)
+    plt.text(0.1, 0.85, f"Assimetria: {assimetria:.2f}", fontsize=11)
+    plt.text(0.1, 0.70, f"Curtose: {curtose:.2f}", fontsize=11)
+    plt.text(0.1, 0.55, f"Desvio Padrão: {desvio_padrao:.2f}", fontsize=11)
+    plt.text(0.1, 0.40, f"Coeficiente de Variação: {coef_variacao:.2f}", fontsize=11)
+    plt.text(0.1, 0.25, f"Variância: {variancia:.2f}", fontsize=11)
+    plt.text(0.1, 0.10, f"Distância Var/Média: {distancia_var_media:.2f}%", fontsize=11)
+    plt.title('Resumo Estatístico - Dispersão e Forma', fontsize=12, fontweight='bold')
+    plt.axis('off')
+
     plt.tight_layout()
     plt.show()
 
